@@ -5,6 +5,7 @@ import { deliverLead } from "@/lib/webhook";
 import { recordEvent } from "@/lib/audit";
 import type { Lead } from "@/lib/types";
 import { withComputedMissingFields } from "@/lib/validation";
+import { getOutboundWebhookUrl } from "@/lib/settings";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,7 +29,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     if (error || !updated) throw new Error(error?.message ?? "Could not update lead.");
     await recordEvent(id, parsed.data.action === "edit" ? "fields_edited" : `review_${parsed.data.action}`, { status, reason, extracted });
     let delivery = null;
-    if (parsed.data.action === "approve") delivery = await deliverLead(updated as Lead);
+    if (parsed.data.action === "approve") delivery = await deliverLead(updated as Lead, await getOutboundWebhookUrl());
     return NextResponse.json({ lead: updated, delivery });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Could not save review action." }, { status: 503 });

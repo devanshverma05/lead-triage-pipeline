@@ -2,31 +2,13 @@ import dns from "node:dns/promises";
 import http from "node:http";
 import https from "node:https";
 import net from "node:net";
+import { lookupPublicAddresses } from "@/lib/network";
 import { FREE_EMAIL_DOMAINS } from "@/lib/validation";
 import type { EnrichmentResult, ExtractedLead } from "@/lib/types";
 
 const DNS_TIMEOUT_MS = 3_000;
 const WEBSITE_TIMEOUT_MS = 4_000;
 const MAX_HTML_BYTES = 512 * 1024;
-
-function isPublicIp(address: string): boolean {
-  const family = net.isIP(address);
-  if (family === 4) {
-    const octets = address.split(".").map(Number);
-    const [a, b] = octets;
-    return !(a === 0 || a === 10 || a === 127 || a >= 224 || (a === 100 && b >= 64 && b <= 127) ||
-      (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) ||
-      (a === 192 && b === 0) || (a === 198 && (b === 18 || b === 19)) || (a === 198 && b === 51) ||
-      (a === 203 && b === 0));
-  }
-  if (family === 6) {
-    const lower = address.toLowerCase();
-    if (lower.startsWith("::ffff:")) return isPublicIp(lower.slice(7));
-    return !(lower === "::" || lower === "::1" || lower.startsWith("fc") || lower.startsWith("fd") ||
-      lower.startsWith("fe8") || lower.startsWith("fe9") || lower.startsWith("fea") || lower.startsWith("feb") || lower.startsWith("ff"));
-  }
-  return false;
-}
 
 function cleanDomain(value: string): string | null {
   const candidate = value.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/$/, "");
@@ -37,12 +19,7 @@ function cleanDomain(value: string): string | null {
 }
 
 async function lookupPublic(domain: string): Promise<Array<{ address: string; family: number }>> {
-  const records = await Promise.race([
-    dns.lookup(domain, { all: true, verbatim: true }),
-    new Promise<never>((_, reject) => setTimeout(() => reject(new Error("DNS lookup timed out")), DNS_TIMEOUT_MS)),
-  ]);
-  if (!records.length || records.some((record) => !isPublicIp(record.address))) throw new Error("Domain resolves to an unsafe or unavailable IP address");
-  return records;
+  return lookupPublicAddresses(domain, DNS_TIMEOUT_MS);
 }
 
 function requestWebsite(domain: string, records: Array<{ address: string; family: number }>, useHttps: boolean): Promise<{ status: number; title: string | null }> {

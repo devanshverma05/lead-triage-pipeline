@@ -5,6 +5,7 @@ import { enrichLead } from "@/lib/enrich";
 import { routeLead } from "@/lib/routing";
 import { deliverLead } from "@/lib/webhook";
 import { recordEvent } from "@/lib/audit";
+import { getOutboundWebhookUrl } from "@/lib/settings";
 import type { Lead, LeadSource } from "@/lib/types";
 
 export interface IngestInput {
@@ -56,6 +57,6 @@ export async function createLead(input: IngestInput): Promise<{ lead: Lead; dupl
   ]);
   if (eventError) throw new Error(`Lead was saved but its audit trace could not be recorded: ${eventError.message}`);
 
-  if (lead.status === "AUTO_QUALIFIED") await deliverLead(lead);
+  if (lead.status === "AUTO_QUALIFIED") await deliverLead(lead, await getOutboundWebhookUrl());
   return { lead, duplicate: false };
 }
