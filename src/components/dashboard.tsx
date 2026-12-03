@@ -263,7 +263,7 @@ export function Dashboard() {
             <div className="mt-3 flex items-start gap-2 rounded-lg bg-[#f5f7f6] p-3 text-[11px] leading-5 text-[#78857f]"><FileSpreadsheet size={15} className="mt-0.5 shrink-0 text-[#618172]" /><span>Maximum 50 rows · processed 3 at a time · row failures stay isolated</span></div>
             {batch && <div className="mt-4 rounded-xl border border-[#e2e9e5] p-3"><div className="mb-2 flex justify-between text-xs font-bold"><span>Batch result</span><span className="text-[#7a8981]">{batch.total} rows</span></div><div className="max-h-48 space-y-1 overflow-auto scrollbar-thin">{batch.rows.map((row) => <div key={row.row} className="flex items-center gap-2 rounded-md bg-[#f8faf9] px-2.5 py-2 text-[11px]"><span className="w-10 text-[#8b9791]">Row {row.row}</span><RowState status={row.status} /><span className="min-w-0 flex-1 truncate text-[#6e7e75]">{row.error || row.lead_id?.slice(0, 12) || "Complete"}</span></div>)}</div></div>}
           </div>}
-          <div className="border-t border-[#edf0ee] bg-[#fbfcfb] px-5 py-3"><div className="flex items-center gap-2 text-[10px] text-[#89958f]"><ShieldAlert size={13} className="text-[#6a9480]" /> Inputs are verified before they leave the pipeline.</div></div>
+          <div className="border-t border-[#edf0ee] bg-[#fbfcfb] px-5 py-3"><div className="flex items-center gap-2 text-[10px] text-[#89958f]"><ShieldAlert size={13} className="text-[#6a9480]" /> Extraction and verification run on the server; API keys stay private.</div></div>
         </section>
 
         <section className="min-w-0 overflow-hidden rounded-2xl border border-[#e0e8e3] bg-white shadow-[0_3px_14px_rgba(32,67,52,0.035)]">

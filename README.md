@@ -20,7 +20,7 @@ A login-free lead intake dashboard and public webhook API for the CSX Winter Int
 
 1. Create a Supabase project and run `supabase/schema.sql` in its SQL Editor.
 2. Import this GitHub repository into Vercel. Vercel detects Next.js automatically.
-3. Add these variables to the Vercel project for Production and Preview: `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`, and `GEMINI_MODEL` (`gemini-2.5-flash`). Add `OUTBOUND_WEBHOOK_URL` only if you want a default destination.
+3. Add these variables to the Vercel project for Production and Preview: `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`, and `GEMINI_MODEL` (`gemini-3.5-flash-lite`). Add `OUTBOUND_WEBHOOK_URL` only if you want a default destination.
 4. Deploy `main`, then use the resulting public URL for evaluation. Keep all keys in the host's encrypted environment settings; only the Supabase URL is public configuration.
 
 The Supabase Free plan includes a 500 MB database, but can pause a project after a week of low activity. Vercel's free Hobby plan is for personal, non-commercial projects; this course assignment fits that use. Check current provider limits before relying on the deployment beyond evaluation.

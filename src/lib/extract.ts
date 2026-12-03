@@ -29,7 +29,7 @@ export async function extractLead(rawText: string): Promise<ExtractionOutcome> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return { extracted: fallbackExtraction(rawText), used_fallback: true, errors: ["GEMINI_API_KEY is not configured"] };
 
-  const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+  const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
   const errors: string[] = [];
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
