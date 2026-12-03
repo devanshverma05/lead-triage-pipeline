@@ -30,7 +30,13 @@ function postToWebhook(url: URL, body: string): Promise<{ status: number; respon
         method: "POST",
         headers: { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(body), "User-Agent": "LeadTriagePipeline/1.0" },
         timeout: 5_000,
-        lookup: (_host, _options, callback) => callback(null, address.address, address.family),
+        lookup: (_host, options, callback) => {
+          if (typeof options === "object" && options.all) {
+            callback(null, [address]);
+            return;
+          }
+          callback(null, address.address, address.family);
+        },
       }, (response) => {
         const chunks: Buffer[] = [];
         let size = 0;

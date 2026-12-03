@@ -33,8 +33,12 @@ function requestWebsite(domain: string, records: Array<{ address: string; family
       method: "GET",
       headers: { "User-Agent": "LeadTriageBot/1.0 (+website verification)", Accept: "text/html,application/xhtml+xml" },
       timeout: WEBSITE_TIMEOUT_MS,
-      lookup: (_hostname, _options, callback) => {
+      lookup: (_hostname, options, callback) => {
         const address = records.find((record) => record.family === 4) ?? records[0];
+        if (typeof options === "object" && options.all) {
+          callback(null, [address]);
+          return;
+        }
         callback(null, address.address, address.family);
       },
     }, (response) => {
