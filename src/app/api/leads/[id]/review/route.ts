@@ -4,6 +4,7 @@ import { getSupabase } from "@/lib/supabase";
 import { deliverLead } from "@/lib/webhook";
 import { recordEvent } from "@/lib/audit";
 import type { Lead } from "@/lib/types";
+import { withComputedMissingFields } from "@/lib/validation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,7 +22,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     if (current.status !== "NEEDS_REVIEW" && parsed.data.action !== "edit") return NextResponse.json({ error: "Only leads in NEEDS_REVIEW can be approved or rejected." }, { status: 409 });
 
     const status = parsed.data.action === "approve" ? "APPROVED" : parsed.data.action === "reject" ? "REJECTED" : current.status;
-    const extracted = parsed.data.extracted ?? current.extracted;
+    const extracted = parsed.data.extracted ? withComputedMissingFields(parsed.data.extracted) : current.extracted;
     const reason = parsed.data.reason?.trim() || current.routing_reason;
     const { data: updated, error } = await supabase.from("leads").update({ status, extracted, routing_reason: reason, updated_at: new Date().toISOString() }).eq("id", id).select("*").single();
     if (error || !updated) throw new Error(error?.message ?? "Could not update lead.");

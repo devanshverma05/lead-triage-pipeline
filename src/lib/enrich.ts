@@ -45,10 +45,10 @@ async function lookupPublic(domain: string): Promise<Array<{ address: string; fa
   return records;
 }
 
-function requestWebsite(domain: string, records: Array<{ address: string; family: number }>): Promise<{ status: number; title: string | null }> {
+function requestWebsite(domain: string, records: Array<{ address: string; family: number }>, useHttps: boolean): Promise<{ status: number; title: string | null }> {
   return new Promise((resolve, reject) => {
-    const protocol = "https:";
-    const client = https;
+    const protocol = useHttps ? "https:" : "http:";
+    const client = useHttps ? https : http;
     const request = client.request({
       protocol,
       hostname: domain,
@@ -114,7 +114,9 @@ export async function enrichLead(extracted: ExtractedLead): Promise<EnrichmentRe
   if (companyDomain) {
     try {
       const records = await lookupPublic(companyDomain);
-      const result = await requestWebsite(companyDomain, records);
+      let result: { status: number; title: string | null };
+      try { result = await requestWebsite(companyDomain, records, true); }
+      catch { result = await requestWebsite(companyDomain, records, false); }
       websiteStatus = result.status;
       websiteLive = result.status >= 200 && result.status < 400;
       websiteTitle = result.title;

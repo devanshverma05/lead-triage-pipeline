@@ -7,7 +7,7 @@ export async function getOutboundWebhookUrl(): Promise<string> {
   const { data, error } = await getSupabase().from("app_settings").select("value").eq("key", SETTING_KEY).maybeSingle();
   if (error) throw new Error(`Could not load settings: ${error.message}`);
   const configured = typeof data?.value === "string" ? data.value : "";
-  return configured || process.env.OUTBOUND_WEBHOOK_URL || "";
+  return typeof data?.value === "string" ? configured : process.env.OUTBOUND_WEBHOOK_URL || "";
 }
 
 export async function saveOutboundWebhookUrl(value: string): Promise<void> {

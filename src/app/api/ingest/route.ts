@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   try {
-    const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "unknown";
+    const forwarded = request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();
+    const ip = request.headers.get("x-real-ip") || forwarded || "unknown";
     const limit = checkRateLimit(ip);
     if (!limit.allowed) return NextResponse.json({ error: "Too many requests. Please retry shortly." }, { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } });
     const contentLength = Number(request.headers.get("content-length") ?? 0);
