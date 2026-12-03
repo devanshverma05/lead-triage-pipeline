@@ -46,4 +46,3 @@ CSV uploads require `source` and `raw_text` columns; `external_id` is optional. 
 
 - Architecture and trade-offs: [`DECISIONS.md`](DECISIONS.md)
 - Database schema: [`supabase/schema.sql`](supabase/schema.sql)
-- Required deployment secrets and setup will be documented here as the project is completed.
