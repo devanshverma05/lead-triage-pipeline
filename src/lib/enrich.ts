@@ -5,8 +5,8 @@ import net from "node:net";
 import { FREE_EMAIL_DOMAINS } from "@/lib/validation";
 import type { EnrichmentResult, ExtractedLead } from "@/lib/types";
 
-const DNS_TIMEOUT_MS = 4_000;
-const WEBSITE_TIMEOUT_MS = 5_000;
+const DNS_TIMEOUT_MS = 3_000;
+const WEBSITE_TIMEOUT_MS = 4_000;
 const MAX_HTML_BYTES = 512 * 1024;
 
 function isPublicIp(address: string): boolean {

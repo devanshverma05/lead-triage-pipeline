@@ -16,21 +16,31 @@ A login-free lead intake dashboard and public webhook API for the CSX Winter Int
 3. Create the database tables using [`supabase/schema.sql`](supabase/schema.sql).
 4. Run `pnpm install` and `pnpm dev`.
 
+## Free-tier deployment
+
+1. Create a Supabase project and run `supabase/schema.sql` in its SQL Editor.
+2. Import this GitHub repository into Vercel. Vercel detects Next.js automatically.
+3. Add these variables to the Vercel project for Production and Preview: `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`, and `GEMINI_MODEL` (`gemini-2.5-flash`). Add `OUTBOUND_WEBHOOK_URL` only if you want a default destination.
+4. Deploy `main`, then use the resulting public URL for evaluation. Keep all keys in the host's encrypted environment settings; only the Supabase URL is public configuration.
+
+The Supabase Free plan includes a 500 MB database, but can pause a project after a week of low activity. Vercel's free Hobby plan is for personal, non-commercial projects; this course assignment fits that use. Check current provider limits before relying on the deployment beyond evaluation.
+
 The dashboard and ingest endpoint are intentionally open as required by the assignment. Keep service credentials in server environment variables; never use a `NEXT_PUBLIC_` prefix for secrets.
 
 ## Public webhook API
 
 ```bash
+export APP_URL="https://your-deployment.vercel.app"
 curl -X POST "$APP_URL/api/ingest" \
   -H "Content-Type: application/json" \
   -d '{"source":"email","raw_text":"Hi, I am Rohan from Acme Logistics (rohan@acmelogistics.io). We need invoice automation next month."}'
 ```
 
-The live URL will replace `$APP_URL` after deployment.
+Replace `your-deployment.vercel.app` with the live host URL after deployment.
 
 ## Batch behavior
 
-CSV uploads require `source` and `raw_text` columns; `external_id` is optional. Rows are processed with bounded concurrency and failures stay attached to their row rather than stopping the batch. Exact duplicate raw inputs are deduplicated across channels.
+CSV uploads require `source` and `raw_text` columns; `external_id` is optional. The browser processes up to three rows concurrently through the public ingest endpoint and shows row-by-row status. Each row has its own request timeout and failure does not stop the remaining rows. Exact duplicate raw inputs are deduplicated across channels.
 
 ## Project notes
 

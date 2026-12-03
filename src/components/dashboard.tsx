@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
+import Papa from "papaparse";
 import { Activity, ArrowDownToLine, ArrowLeft, ArrowUpRight, BadgeCheck, Check, ChevronDown, CircleAlert, Clock3, FileSpreadsheet, Globe2, Inbox, LoaderCircle, RefreshCw, Search, Send, Settings2, ShieldAlert, Sparkles, Upload, Webhook, X } from "lucide-react";
 import type { ExtractedLead, Lead, LeadEvent, LeadStatus, LeadSource, OutboundDelivery } from "@/lib/types";
 
@@ -109,15 +110,47 @@ export function Dashboard() {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    setBusy(true); setBatch(null); setNotice({ type: "info", text: `Processing ${file.name} with up to three rows at a time…` });
-    const form = new FormData(); form.set("file", file);
+    setBusy(true); setBatch(null);
     try {
-      const response = await fetch("/api/leads/bulk", { method: "POST", body: form });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "CSV upload failed.");
-      setBatch(data);
-      const failed = data.rows.filter((row: BatchResult["rows"][number]) => row.status === "FAILED").length;
-      setNotice({ type: failed ? "info" : "success", text: `Batch complete · ${data.total - failed} processed, ${failed} failed row${failed === 1 ? "" : "s"}.` });
+      if (file.size > 1_000_000) throw new Error("CSV must be smaller than 1 MB.");
+      const parsed = Papa.parse<Record<string, string>>(await file.text(), { header: true, skipEmptyLines: "greedy", transformHeader: (header) => header.trim().toLowerCase() });
+      const fields = parsed.meta.fields ?? [];
+      if (!fields.includes("source") || !fields.includes("raw_text")) throw new Error("CSV headers must include source and raw_text. external_id is optional.");
+      if (parsed.data.length > 50) throw new Error("A batch can contain at most 50 non-empty rows.");
+      const rows: BatchResult["rows"] = parsed.data.map((_, index) => ({ row: index + 2, status: "PENDING" }));
+      setBatch({ total: rows.length, rows: [...rows] });
+      setNotice({ type: "info", text: `Processing ${file.name} · 0 of ${rows.length} rows complete.` });
+      let cursor = 0;
+      let completed = 0;
+      const processWorker = async () => {
+        while (cursor < parsed.data.length) {
+          const index = cursor++;
+          const row = parsed.data[index];
+          const result = rows[index];
+          const text = row.raw_text?.trim();
+          const source = row.source?.trim().toLowerCase();
+          const parseError = parsed.errors.find((error) => error.row === index + 1);
+          if (!text) { result.status = "FAILED"; result.error = "raw_text is empty."; }
+          else if (!source || !["email", "form", "dm", "transcript"].includes(source)) { result.status = "FAILED"; result.error = "source must be email, form, dm, or transcript."; }
+          else if (text.length > 10_000) { result.status = "FAILED"; result.error = "raw_text exceeds the 10,000 character limit."; }
+          else if (parseError) { result.status = "FAILED"; result.error = `CSV parse error: ${parseError.message}`; }
+          else {
+            try {
+              const response = await fetch("/api/ingest", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ source, raw_text: text, external_id: row.external_id?.trim() || null }) });
+              const data = await response.json();
+              if (!response.ok) throw new Error(data.error || "Row processing failed.");
+              result.status = data.duplicate ? "DUPLICATE" : "CREATED";
+              result.lead_id = data.lead_id;
+            } catch (error) { result.status = "FAILED"; result.error = errorMessage(error); }
+          }
+          completed += 1;
+          setBatch({ total: rows.length, rows: [...rows] });
+          setNotice({ type: "info", text: `Processing ${file.name} · ${completed} of ${rows.length} rows complete.` });
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(3, parsed.data.length) }, () => processWorker()));
+      const failed = rows.filter((row) => row.status === "FAILED").length;
+      setNotice({ type: failed ? "info" : "success", text: `Batch complete · ${rows.length - failed} processed, ${failed} failed row${failed === 1 ? "" : "s"}.` });
       await loadLeads(filter);
     } catch (error) { setNotice({ type: "error", text: errorMessage(error) }); }
     finally { setBusy(false); }
