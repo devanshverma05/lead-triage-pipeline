@@ -30,13 +30,10 @@ The dashboard and ingest endpoint are intentionally open as required by the assi
 ## Public webhook API
 
 ```bash
-export APP_URL="https://your-deployment.vercel.app"
-curl -X POST "$APP_URL/api/ingest" \
+curl -X POST "https://lead-triage-pipeline-ecru.vercel.app/api/ingest" \
   -H "Content-Type: application/json" \
-  -d '{"source":"email","raw_text":"Hi, I am Rohan from Acme Logistics (rohan@acmelogistics.io). We need invoice automation next month."}'
+  -d '{"source":"email","external_id":"readme-example-001","raw_text":"Hi, I am Rohan from Acme Logistics (rohan@acmelogistics.io). We need invoice automation next month."}'
 ```
-
-Replace `your-deployment.vercel.app` with the live host URL after deployment.
 
 ## Batch behavior
 
