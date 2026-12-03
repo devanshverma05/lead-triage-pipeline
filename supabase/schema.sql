@@ -53,3 +53,13 @@ alter table public.leads enable row level security;
 alter table public.lead_events enable row level security;
 alter table public.outbound_deliveries enable row level security;
 alter table public.app_settings enable row level security;
+
+-- The application accesses these tables only through its server-side secret key.
+-- RLS remains enabled, while the service role receives the table privileges it needs.
+grant usage on schema public to service_role;
+grant all privileges on all tables in schema public to service_role;
+grant all privileges on all sequences in schema public to service_role;
+
+-- Keep future tables and identity sequences accessible to the server role as well.
+alter default privileges in schema public grant all on tables to service_role;
+alter default privileges in schema public grant all on sequences to service_role;
